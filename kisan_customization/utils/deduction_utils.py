@@ -4,6 +4,15 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from kisan_customization.utils.transaction_mode import is_kisan_custom
+
+
+def round_kisan_deduction_amount(doc, value):
+	"""Round deduction amount to whole number using Banker's Rounding when Transaction Mode == Kisan Custom."""
+	if doc and is_kisan_custom(doc):
+		return flt(value, 0, rounding_method="Banker's Rounding")
+	return flt(value, 2)
+
 FORMULA_VARIABLES = (
 	"net_amount",
 	"total_amount",

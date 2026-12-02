@@ -49,13 +49,14 @@ def calculate_bag_deduction(doc):
 	from kisan_customization.utils.deduction_utils import (
 		get_pi_total_arrival_weight,
 		get_pi_total_gross_weight,
+		round_kisan_deduction_amount,
 	)
 
 	gross_weight = get_pi_total_gross_weight(doc)
 	arrival_weight = get_pi_total_arrival_weight(doc)
 	bag_deduction = max(0, flt(gross_weight) - flt(arrival_weight))
 	item_rate = get_pi_item_rate(doc)
-	amount = flt(bag_deduction * item_rate / 100, 2)
+	amount = round_kisan_deduction_amount(doc, bag_deduction * item_rate / 100)
 	return bag_deduction, item_rate, amount
 
 

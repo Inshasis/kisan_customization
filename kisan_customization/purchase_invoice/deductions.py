@@ -25,6 +25,7 @@ from kisan_customization.utils.deduction_utils import (
 	get_pi_total_bags,
 	get_pi_total_gross_weight,
 	get_pi_total_qty,
+	round_kisan_deduction_amount,
 )
 
 _DEDUCTION_TYPE_ORDER = {name: idx for idx, name in enumerate(DEDUCTION_TYPE_NAMES)}
@@ -422,7 +423,7 @@ def _display_name(dt, bag_type=None, no_of_bags=0):
 	return dt.deduction_type_name
 
 
-def _build_deduction_row(dt, ctx, saved=None, bag=None):
+def _build_deduction_row(dt, ctx, saved=None, bag=None, doc=None):
 	saved = saved or {}
 	actual = saved.get("actual", 0)
 	saved_amount = saved.get("amount", 0)
@@ -431,6 +432,8 @@ def _build_deduction_row(dt, ctx, saved=None, bag=None):
 	amount, difference, required, mode = _resolve_amount(
 		dt, row_ctx, actual=actual, saved_amount=saved_amount
 	)
+	if doc is not None:
+		amount = round_kisan_deduction_amount(doc, amount)
 
 	bag_type = bag["bag_type"] if bag else None
 	no_of_bags = flt(bag["no_of_bags"]) if bag else 0
@@ -649,6 +652,7 @@ def _resolve_child_row_amount(doc, row_data, lookup, ctx):
 	amount, difference, required, _mode = _resolve_amount(
 		dt, row_ctx, actual=actual, manual_amount=manual_amount
 	)
+	amount = round_kisan_deduction_amount(doc, amount)
 
 	no_of_bags = flt(bag["no_of_bags"]) if bag else 0
 
@@ -865,16 +869,16 @@ def get_deduction_data(purchase_invoice):
 				if not flt(bag["no_of_bags"]):
 					continue
 				saved = existing.get(_manual_deduction_key(dt.name, bag=bag), {})
-				result.append(_build_deduction_row(dt, ctx, saved, bag))
+				result.append(_build_deduction_row(dt, ctx, saved, bag, doc=pi))
 		elif dt.qty_deducation and dt.deduction_category == "multiple" and bag_rows:
 			for bag in bag_rows:
 				if not flt(bag["no_of_bags"]):
 					continue
 				saved = existing.get(_manual_deduction_key(dt.name, bag=bag), {})
-				result.append(_build_deduction_row(dt, ctx, saved, bag))
+				result.append(_build_deduction_row(dt, ctx, saved, bag, doc=pi))
 		else:
 			saved = existing.get((dt.name, ""), {})
-			result.append(_build_deduction_row(dt, ctx, saved))
+			result.append(_build_deduction_row(dt, ctx, saved, doc=pi))
 
 	bag_row = _build_bag_deduction_dialog_row(pi)
 	if bag_row:
@@ -920,6 +924,7 @@ def calculate_deduction_preview(
 
 	row_ctx = _bag_context(ctx, bag) if bag else ctx
 	amount, difference, required, mode = _resolve_amount(dt, row_ctx, actual=flt(actual))
+	amount = round_kisan_deduction_amount(pi, amount)
 
 	return {
 		"actual": flt(actual),

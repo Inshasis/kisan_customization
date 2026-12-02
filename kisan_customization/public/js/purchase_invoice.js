@@ -349,6 +349,21 @@ function is_pi_commodity_item_row(frm, row) {
 	return true;
 }
 
+function bankers_round(val, precision = 0) {
+	const num = flt(val);
+	const factor = Math.pow(10, precision);
+	const scaled = num * factor;
+	const floorVal = Math.floor(scaled);
+	const diff = scaled - floorVal;
+	let rounded;
+	if (Math.abs(diff - 0.5) < 1e-9) {
+		rounded = floorVal % 2 === 0 ? floorVal : floorVal + 1;
+	} else {
+		rounded = Math.round(scaled);
+	}
+	return rounded / factor;
+}
+
 function sync_item_weight_deductions(frm) {
 	if (frm.doc.is_return || !kisan_customization.transaction_mode.is_kisan_custom(frm)) {
 		return;
@@ -382,7 +397,7 @@ function sync_item_weight_deductions(frm) {
 		frm.set_value("custom_weight_deduction", total_kg);
 	}
 	if (frm.fields_dict.custom_weight_deduction_amount) {
-		frm.set_value("custom_weight_deduction_amount", flt(total_amount, 2));
+		frm.set_value("custom_weight_deduction_amount", bankers_round(total_amount, 0));
 	}
 }
 
@@ -737,7 +752,10 @@ function update_deduction_header_fields(frm) {
 	const arrival = flt(frm.doc.custom_total_arrival_weight);
 	const bag_deduction = Math.max(0, gross - arrival);
 	const avg_rate = get_pi_avg_rate(frm);
-	const bag_amount = flt((bag_deduction * avg_rate) / 100, 2);
+	const is_kisan = kisan_customization.transaction_mode.is_kisan_custom(frm);
+	const bag_amount = is_kisan
+		? bankers_round((bag_deduction * avg_rate) / 100, 0)
+		: flt((bag_deduction * avg_rate) / 100, 2);
 
 	if (frm.fields_dict.custom_bag_deduction) {
 		frm.set_value("custom_bag_deduction", bag_deduction);

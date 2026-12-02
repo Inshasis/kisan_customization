@@ -138,4 +138,6 @@ def sync_item_weight_deductions(doc):
 
 	doc.custom_weight_deduction = flt(total_kg)
 	if doc.meta.has_field("custom_weight_deduction_amount"):
-		doc.custom_weight_deduction_amount = flt(total_amount, 2)
+		from kisan_customization.utils.deduction_utils import round_kisan_deduction_amount
+
+		doc.custom_weight_deduction_amount = round_kisan_deduction_amount(doc, total_amount)
